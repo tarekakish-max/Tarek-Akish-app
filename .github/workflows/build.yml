@@ -1,3 +1,4 @@
+
 name: Build Android APK
 
 on:
@@ -33,19 +34,26 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      # المشروع لا يحمل ملف gradle-wrapper.jar الثنائي، لذلك يُولَّد هنا ثم يُستخدم ./gradlew
       - name: Generate Gradle wrapper
         run: gradle wrapper --gradle-version 8.9 --distribution-type bin
 
       - name: Build debug APK
-        run: | chmod +x ./gradlew ./gradlew assembleDebug --stacktrace 
-      # نسخة release أسرع وأخف على هواتف الطلاب؛ إن فشلت يبقى ملف debug متاحاً
+        run: chmod +x ./gradlew && ./gradlew assembleDebug --stacktrace
+
       - name: Build release APK (optional, faster on phones)
         continue-on-error: true
         run: ./gradlew assembleRelease --stacktrace
 
       - name: Collect APK files
-        run: | mkdir -p dist cp app/build/outputs/apk/debug/app-debug.apk dist/Tarek-Academy-debug.apk if [ -f app/build/outputs/apk/release/app-release.apk ]; then cp app/build/outputs/apk/release/app-release.apk dist/Tarek-Academy.apk fi ls -lh dist 
+        run: |
+          mkdir -p dist
+          if [ -f app/build/outputs/apk/release/app-release.apk ]; then
+            cp app/build/outputs/apk/release/app-release.apk dist/Tarek-Academy.apk
+          fi
+          if [ -f app/build/outputs/apk/debug/app-debug.apk ]; then
+            cp app/build/outputs/apk/debug/app-debug.apk dist/Tarek-Academy-debug.apk
+          fi
+
       - name: Upload APK as artifact
         uses: actions/upload-artifact@v4
         with:
@@ -53,11 +61,11 @@ jobs:
           path: dist/*.apk
           if-no-files-found: error
 
-      # يُنشر الـ APK في صفحة Releases ليحمّله أي شخص برابط مباشر دون حساب GitHub
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: منصة الأستاذ طارق التعليمية — بناء ${{ github.run_number }}
-          body: | حمّل ملف **Tarek-Academy.apk** (النسخة الأسرع) وثبّته على هاتفك. إن لم يوجد، استخدم **Tarek-Academy-debug.apk**.           files: dist/*.apk
+          name: منصة الأستاذ طارق التعليمية - بناء ${{ github.run_number }}
+          body: |
+            حمل ملف **Tarek-Academy.apk** وثبته على هاتفك. إن لم يوجد استخدم (النسخة الأسرع) **Tarek-Academy-debug.apk**.
           make_latest: true
