@@ -4,6 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val keystoreFile = file("tarek-academy.jks")
+
 android {
     namespace = "com.tarekakish.academy"
     compileSdk = 35
@@ -12,34 +14,24 @@ android {
         applicationId = "com.tarekakish.academy"
         minSdk = 24
         targetSdk = 35
-        // رقم الإصدار يزداد تلقائياً مع كل عملية بناء على GitHub
         val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionCode = run
         versionName = "1.0.$run"
     }
 
-    signingConfigs {
-        // مفتاح توقيع ثابت: يسمح بتحديث التطبيق فوق النسخة القديمة دون حذفها
-        create("academy") {
-            storeFile = file("tarek-academy.jks")
-            storePassword = "tarek-academy"
-            keyAlias = "tarek"
-            keyPassword = "tarek-academy"
+    if (keystoreFile.exists()) {
+        signingConfigs {
+            create("academy") {
+                storeFile = keystoreFile
+                storePassword = "tarek-academy"
+                keyAlias = "tarek"
+                keyPassword = "tarek-academy"
+            }
         }
-    }
-
-    buildTypes {
-        debug {
-            signingConfig = signingConfigs.getByName("academy")
-        }
-        release {
-            signingConfig = signingConfigs.getByName("academy")
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
+        buildTypes {
+            getByName("debug") {
+                signingConfig = signingConfigs.getByName("academy")
+            }
         }
     }
 
@@ -53,10 +45,6 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
-    }
-    lint {
-        checkReleaseBuilds = false
-        abortOnError = false
     }
     packaging {
         resources {
